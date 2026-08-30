@@ -1,0 +1,36 @@
+FROM php:8.2-apache
+
+# pdo_mysql for the MySQL storage driver; pdo_sqlite + mbstring for
+# SQLite storage and safe UTF-8 length checks in the auth system.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libsqlite3-dev \
+    && docker-php-ext-install pdo pdo_mysql pdo_sqlite \
+    && docker-php-ext-enable pdo_mysql pdo_sqlite \
+    && rm -rf /var/lib/apt/lists/*
+
+# .htaccess files in data/ and uploads/ only take effect when
+# AllowOverride is enabled — without this they are silently ignored.
+# mod_headers and mod_expires drive the cache rules in the root
+# .htaccess, which is what stops phones serving a stale index.html.
+RUN a2enmod rewrite headers expires \
+    && printf '<Directory /var/www/html>\n    AllowOverride All\n    Require all granted\n</Directory>\n' \
+       > /etc/apache2/conf-available/site-override.conf \
+    && a2enconf site-override
+
+COPY . /var/www/html/
+
+# Render mounts the persistent disk at data/. Anything outside it is
+# wiped on every deploy, so uploads/ is symlinked into the disk —
+# otherwise every client image would vanish on the next redeploy.
+RUN rm -rf /var/www/html/uploads \
+    && ln -s /var/www/html/data/uploads /var/www/html/uploads
+
+# Render injects the port to listen on via $PORT; Apache defaults to 80.
+# The disk is mounted at runtime, so its folders are created here, not
+# at build time.
+RUN printf '#!/bin/sh\nset -e\nmkdir -p /var/www/html/data/uploads\nchown -R www-data:www-data /var/www/html/data\nchmod -R 775 /var/www/html/data\nif [ ! -f /var/www/html/data/site_data.json ] && [ -f /var/www/html/seed/site_data.json ]; then\n  cp /var/www/html/seed/site_data.json /var/www/html/data/site_data.json\n  chown www-data:www-data /var/www/html/data/site_data.json\nfi\nPORT="${PORT:-80}"\nsed -i "s/^Listen .*/Listen ${PORT}/" /etc/apache2/ports.conf\nsed -i "s/:80>/:${PORT}>/" /etc/apache2/sites-available/000-default.conf\nexec apache2-foreground\n' \
+    > /usr/local/bin/start.sh \
+    && chmod +x /usr/local/bin/start.sh
+
+EXPOSE 80
+CMD ["/usr/local/bin/start.sh"]
