@@ -20,15 +20,25 @@ RUN a2enmod rewrite headers expires \
 COPY . /var/www/html/
 
 # Render mounts the persistent disk at data/. Anything outside it is
-# wiped on every deploy, so uploads/ is symlinked into the disk —
-# otherwise every client image would vanish on the next redeploy.
+# wiped on every deploy, so uploaded images must live inside the disk.
+#
+# An Apache Alias is used rather than a symlink: Apache refuses to serve
+# through a symlink unless FollowSymLinks is enabled, which produced
+# "AH00037: Symbolic link not allowed" and a 403 on every uploaded image.
+# An Alias has no such restriction.
 RUN rm -rf /var/www/html/uploads \
-    && ln -s /var/www/html/data/uploads /var/www/html/uploads
+    && printf 'Alias /uploads /var/www/html/data/uploads\n\
+<Directory /var/www/html/data/uploads>\n\
+    Options -Indexes +FollowSymLinks\n\
+    AllowOverride All\n\
+    Require all granted\n\
+</Directory>\n' > /etc/apache2/conf-available/uploads-alias.conf \
+    && a2enconf uploads-alias
 
 # Render injects the port to listen on via $PORT; Apache defaults to 80.
 # The disk is mounted at runtime, so its folders are created here, not
 # at build time.
-RUN printf '#!/bin/sh\nset -e\nmkdir -p /var/www/html/data/uploads\nchown -R www-data:www-data /var/www/html/data\nchmod -R 775 /var/www/html/data\nif [ ! -f /var/www/html/data/site_data.json ] && [ -f /var/www/html/seed/site_data.json ]; then\n  cp /var/www/html/seed/site_data.json /var/www/html/data/site_data.json\n  chown www-data:www-data /var/www/html/data/site_data.json\nfi\nPORT="${PORT:-80}"\nsed -i "s/^Listen .*/Listen ${PORT}/" /etc/apache2/ports.conf\nsed -i "s/:80>/:${PORT}>/" /etc/apache2/sites-available/000-default.conf\nexec apache2-foreground\n' \
+RUN printf '#!/bin/sh\nset -e\nmkdir -p /var/www/html/data/uploads\nif [ ! -f /var/www/html/data/uploads/.htaccess ] && [ -f /var/www/html/seed/uploads.htaccess ]; then\n  cp /var/www/html/seed/uploads.htaccess /var/www/html/data/uploads/.htaccess\nfi\nchown -R www-data:www-data /var/www/html/data\nchmod -R 775 /var/www/html/data\nif [ ! -f /var/www/html/data/site_data.json ] && [ -f /var/www/html/seed/site_data.json ]; then\n  cp /var/www/html/seed/site_data.json /var/www/html/data/site_data.json\n  chown www-data:www-data /var/www/html/data/site_data.json\nfi\nPORT="${PORT:-80}"\nsed -i "s/^Listen .*/Listen ${PORT}/" /etc/apache2/ports.conf\nsed -i "s/:80>/:${PORT}>/" /etc/apache2/sites-available/000-default.conf\nexec apache2-foreground\n' \
     > /usr/local/bin/start.sh \
     && chmod +x /usr/local/bin/start.sh
 
