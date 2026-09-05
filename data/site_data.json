@@ -49,11 +49,9 @@
     }
   ],
   "stats": {
-    "views": 5,
-    "previews": 1,
-    "downloads": 1
+    "views": 0,
+    "previews": 0,
+    "downloads": 0
   },
-  "cardStats": [
-    1
-  ]
+  "cardStats": {}
 }

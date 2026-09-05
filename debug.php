@@ -10,6 +10,13 @@ header('Pragma: no-cache');
 
 require_once __DIR__ . '/api/storage.php';
 
+// Diagnostics reveal storage type, timestamps and configuration state.
+// Anyone may run the device-side checks, but the server-side section is
+// only rendered for a logged-in admin.
+$__isAdmin = false;
+if (session_status() === PHP_SESSION_NONE) { @session_start(); }
+$__isAdmin = !empty($_SESSION['admin_logged_in']);
+
 $data     = storage_read();
 $settings = storage_settings();
 $config   = isset($data['config']) ? $data['config'] : array();
@@ -44,6 +51,15 @@ function h($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }
 </head>
 <body>
 
+<?php if (!$__isAdmin): ?>
+<div class="box" style="background:#7f1d1d;">
+  <b>القسم الأول (بيانات الخادم) يظهر بعد تسجيل الدخول فقط.</b><br>
+  <span style="font-size:.9rem;opacity:.9;">
+    فحوصات هذا الجهاز بالأسفل تعمل للجميع. لعرض بيانات الخادم،
+    <a href="/login" style="color:#fecaca;">سجّل الدخول</a> ثم أعد فتح هذه الصفحة.
+  </span>
+</div>
+<?php else: ?>
 <h2>1. ما يراه الخادم (المصدر الحقيقي)</h2>
 <div class="box">
   <div class="row"><span class="k">اسم الجهة</span><span class="v"><?= h(isset($config['companyName']) ? $config['companyName'] : '—') ?></span></div>
@@ -62,6 +78,8 @@ function h($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }
   إذا كانت القيم أعلاه <b>صحيحة ومحدَّثة</b>، فالخادم وقاعدة البيانات سليمان،
   والمشكلة في هذا الجهاز (كاش/جافاسكربت). القسم التالي يحدد ذلك.
 </p>
+
+<?php endif; ?>
 
 <h2>2. ما يراه هذا الجهاز فعلياً</h2>
 <div class="box" id="device-box">
@@ -88,11 +106,11 @@ function h($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }
 
 <script>
 // Server-rendered truth, injected before any cached script can interfere.
-var SERVER = <?= json_encode(array(
+var SERVER = <?= $__isAdmin ? json_encode(array(
     'companyName'  => isset($config['companyName']) ? $config['companyName'] : null,
     'colorPrimary' => isset($config['colorPrimary']) ? $config['colorPrimary'] : null,
     'lastModified' => $lastMod,
-), JSON_UNESCAPED_UNICODE) ?>;
+), JSON_UNESCAPED_UNICODE) : '{}' ?>;
 
 document.getElementById('i-url').textContent   = location.href;
 document.getElementById('i-proto').textContent = location.protocol;
@@ -181,7 +199,7 @@ async function hardReset() {
     }
   } catch (e) {}
   alert('تم المسح. سيتم فتح الصفحة الرئيسية بنسخة جديدة.');
-  location.href = 'index.php?fresh=' + Date.now();
+  location.href = '/?fresh=' + Date.now();
 }
 </script>
 </body>

@@ -73,7 +73,7 @@ const AUTH = {
             });
         } catch (e) {}
         this._status = null;
-        window.location.href = 'login.php';
+        window.location.href = '/login';
     },
 
     async changeCredentials(currentPassword, newUsername, newPassword) {
@@ -107,11 +107,11 @@ const AUTH = {
                 'لذلك لا يعمل تسجيل الدخول ولا الحفظ.</p>' +
                 '<p>استخدم استضافة تدعم PHP، أو في Render أنشئ الخدمة كـ <b>Web Service</b> بنوع <b>Docker</b> ' +
                 'وليس Static Site.</p>' +
-                '<a href="index.php" style="color:#fecaca;">العودة للموقع</a></div>';
+                '<a href="/" style="color:#fecaca;">العودة للموقع</a></div>';
             return false;
         }
         if (!status.authenticated) {
-            window.location.href = 'login.php';
+            window.location.href = '/login';
             return false;
         }
         return true;
@@ -123,7 +123,7 @@ function logout() { AUTH.logout(); }
 async function protectPage() { return AUTH.protectPage(); }
 
 // Guard the admin panel immediately, and keep the session warm.
-if (window.location.pathname.includes('admin.php')) {
+if (window.location.pathname.includes('/admin')) {
     AUTH.protectPage();
 
     // Re-verify periodically so an expired/revoked session kicks the
@@ -132,7 +132,7 @@ if (window.location.pathname.includes('admin.php')) {
         const status = await AUTH.check(true);
         if (!status.authenticated) {
             alert('انتهت جلسة الدخول. سيتم تحويلك لصفحة تسجيل الدخول.');
-            window.location.href = 'login.php';
+            window.location.href = '/login';
         }
     }, 120000);
 }

@@ -11,12 +11,13 @@
  *   json     - data/site_data.json   (default; works everywhere)
  *   sqlite   - data/site_data.db     (pdo_sqlite)
  *   mysql    - MySQL / MariaDB       (pdo_mysql)
- *   pgsql    - PostgreSQL            (pdo_pgsql)
+ *   pgsql    - PostgreSQL  (not offered as a card; reached only via a
+ *              pasted connection string, which is how Supabase's own
+ *              direct-connection URI is supported)
  *
  * CLOUD (plain HTTPS; work on hosts with no DB extensions at all):
  *   supabase - Supabase REST (PostgREST)
  *   firebase - Firebase Realtime Database REST
- *   upstash  - Upstash Redis REST
  *
  * Every non-json driver mirrors writes to data/site_data.json as a
  * local backup, so an outage can never leave the public site blank.
@@ -226,7 +227,7 @@ function storage_pdo(array $s)
 
 function storage_is_cloud($driver)
 {
-    return in_array($driver, array('supabase', 'firebase', 'upstash'), true);
+    return in_array($driver, array('supabase', 'firebase'), true);
 }
 
 function storage_cloud_read(array $s)
@@ -278,25 +279,6 @@ function storage_cloud_read(array $s)
         return is_array($d) ? $d : array();
     }
 
-    if ($driver === 'upstash') {
-        if ($url === '' || $key === '') {
-            throw new RuntimeException('رابط أو توكن Upstash مفقود.');
-        }
-        $r = storage_http('GET', "{$url}/get/site_data", array("Authorization: Bearer {$key}"));
-        if ($r['status'] === 401) {
-            throw new RuntimeException('Upstash رفض التوكن. تحقق من REST Token.');
-        }
-        if ($r['status'] < 200 || $r['status'] >= 300) {
-            throw new RuntimeException("Upstash أعاد الحالة {$r['status']}");
-        }
-        $wrap = json_decode($r['body'], true);
-        if (is_array($wrap) && isset($wrap['result']) && $wrap['result'] !== null) {
-            $d = json_decode((string) $wrap['result'], true);
-            return is_array($d) ? $d : array();
-        }
-        return array();
-    }
-
     throw new RuntimeException('نوع سحابي غير معروف: ' . $driver);
 }
 
@@ -326,14 +308,6 @@ function storage_cloud_write(array $s, array $data)
         $auth = ($key !== '') ? '?auth=' . rawurlencode($key) : '';
         $r = storage_http('PUT', "{$url}/site_data.json{$auth}",
             array('Content-Type: application/json'), $json);
-        return $r['status'] >= 200 && $r['status'] < 300;
-    }
-
-    if ($driver === 'upstash') {
-        $r = storage_http('POST', "{$url}/set/site_data", array(
-            "Authorization: Bearer {$key}",
-            'Content-Type: text/plain',
-        ), $json);
         return $r['status'] >= 200 && $r['status'] < 300;
     }
 
@@ -448,13 +422,13 @@ function storage_available_drivers()
 {
     $pdo = class_exists('PDO') ? PDO::getAvailableDrivers() : array();
     $canHttp = function_exists('curl_init') || ini_get('allow_url_fopen');
+    // Only these four are offered as choices. 'json' still exists as the
+    // internal default and local mirror, but is not something the client
+    // picks — it is what keeps the site alive if a database goes down.
     return array(
-        'json'     => true,
-        'sqlite'   => in_array('sqlite', $pdo, true),
         'mysql'    => in_array('mysql', $pdo, true),
-        'pgsql'    => in_array('pgsql', $pdo, true),
+        'sqlite'   => in_array('sqlite', $pdo, true),
         'supabase' => (bool) $canHttp,
         'firebase' => (bool) $canHttp,
-        'upstash'  => (bool) $canHttp,
     );
 }

@@ -149,7 +149,17 @@ body {
     align-items: center;
     padding: 0 24px;
     position: relative;
+    /* No overflow:hidden here. The bar is only 70px tall, so clipping it
+       also clipped the account dropdown, which opens downward and was
+       therefore invisible. The decoration overlay is clipped on its own
+       rule below instead. */
+}
+
+/* Clip the pattern to the bar without clipping the menus above it. */
+.admin-topbar > .hf-decoration-overlay,
+.admin-topbar > .decoration-overlay {
     overflow: hidden;
+    border-radius: inherit;
 }
 
 .admin-topbar > *:not(.hf-decoration-overlay):not(.decoration-overlay) {
@@ -973,6 +983,14 @@ select option, .form-control option {
 
 .user-dropdown-menu.show {
     display: block;
+}
+
+/* The dropdown must escape the topbar's stacking context. */
+.user-dropdown {
+    z-index: 1200;
+}
+.user-dropdown-menu {
+    z-index: 1200;
 }
 
 .dropdown-item {

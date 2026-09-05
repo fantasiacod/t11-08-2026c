@@ -21,6 +21,16 @@ $__data   = storage_read();
 $__config = isset($__data['config']) && is_array($__data['config']) ? $__data['config'] : array();
 $__cards  = isset($__data['cards']) && is_array($__data['cards']) ? $__data['cards'] : array();
 
+// A brand-new install has no cards yet. Fall back to the shipped
+// defaults so the page never renders as a blank frame.
+if (empty($__cards)) {
+    $__cards = array(
+        array('src' => 'https://i.postimg.cc/Y92P6tjw/image.png', 'bottom' => '10%', 'right' => '0%'),
+        array('src' => 'https://i.postimg.cc/D0hPcv4D/image.png', 'bottom' => '10%', 'right' => '0%'),
+        array('src' => 'https://i.postimg.cc/SNPRCZ9K/image.png', 'bottom' => '25%', 'right' => '0%'),
+    );
+}
+
 function cfg($k, $default = '') {
     global $__config;
     return (isset($__config[$k]) && $__config[$k] !== '') ? $__config[$k] : $default;
@@ -104,7 +114,7 @@ $__decorClass = ($__decor && $__decor !== 'none') ? ' pattern-' . preg_replace('
             <div class="header-info"><h1 class="company-header-name"><?= e($__company) ?></h1></div>
         </div>
         <div id="header-buttons" style="display: flex; gap: 10px; align-items: center; z-index: 10; position: absolute; top: 50%; transform: translateY(-50%); left: 5%;">
-            <a href="login.php" id="admin-panel-link" class="btn-site-link" style="background: var(--hf-bg-color1, #202940); border: 1px solid rgba(255,255,255,0.2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;"><i class="fas fa-cog"></i></a>
+            <a href="/login" id="admin-panel-link" class="btn-site-link" style="background: var(--hf-bg-color1, #202940); border: 1px solid rgba(255,255,255,0.2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;"><i class="fas fa-cog"></i></a>
             <a href="#" id="main-site-link" class="btn-site-link" style="display: none;">زيارة الموقع</a>
         </div>
     </header>
@@ -147,7 +157,6 @@ $__decorClass = ($__decor && $__decor !== 'none') ? ' pattern-' . preg_replace('
     </footer>
 
     <script src="js/backend-sync.js?v=48"></script>
-    <script src="js/cloud-sync.js?v=48"></script>
     <script src="js/app.js?v=48"></script>
 </body>
 </html>

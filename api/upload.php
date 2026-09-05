@@ -24,8 +24,12 @@ api_require_token();
 
 $uploadDir = __DIR__ . '/../uploads/';
 if (!is_dir($uploadDir)) {
-    mkdir($uploadDir, 0755, true);
+    @mkdir($uploadDir, 0775, true);
 }
+// Some hosts (Render, Heroku, and anything with a read-only or ephemeral
+// filesystem) can't keep uploaded files at all. Detect that up front so we
+// can fall back to storing the image in the database instead of failing.
+$canWriteFiles = is_dir($uploadDir) && is_writable($uploadDir);
 
 // Locate uploaded file in $_FILES
 $fileKey = null;
@@ -105,17 +109,45 @@ if (function_exists('random_bytes')) {
 $filename = $prefix . '_' . time() . '_' . substr($rand, 0, 8) . '.' . $ext;
 $targetPath = $uploadDir . $filename;
 
-if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'message' => 'فشل حفظ الملف في مجلد uploads. يرجى التحقق من صلاحيات المجلد.'], JSON_UNESCAPED_UNICODE);
+// Preferred path: a real file on disk (small pages, browser-cacheable).
+if ($canWriteFiles && @move_uploaded_file($file['tmp_name'], $targetPath)) {
+    echo json_encode([
+        'success'  => true,
+        'url'      => 'uploads/' . $filename,
+        'filename' => $filename,
+        'storage'  => 'file',
+        'message'  => 'تم رفع الصورة وحفظها على الخادم.'
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-$relativeUrl = 'uploads/' . $filename;
+// Fallback: embed the image in the site data itself, so it lives in the
+// database alongside everything else. This is what makes uploads survive
+// hosts that wipe the filesystem on every deploy.
+$bytes = @file_get_contents($file['tmp_name']);
+if ($bytes === false) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'تعذر قراءة الملف المرفوع.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// Base64 inflates by ~33% and the whole document is stored as one row,
+// so keep embedded images modest.
+if (strlen($bytes) > 2 * 1024 * 1024) {
+    http_response_code(400);
+    echo json_encode([
+        'success' => false,
+        'message' => 'استضافتك لا تسمح بحفظ الملفات، لذا تُحفظ الصور داخل قاعدة البيانات بحد أقصى 2 ميجابايت. يرجى ضغط الصورة أو استخدام رابط صورة خارجي.',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$dataUrl = 'data:' . $mime . ';base64,' . base64_encode($bytes);
 
 echo json_encode([
-    'success' => true,
-    'url' => $relativeUrl,
+    'success'  => true,
+    'url'      => $dataUrl,
     'filename' => $filename,
-    'message' => 'تم رفع الصورة وحفظها بنجاح على الخادم.'
+    'storage'  => 'database',
+    'message'  => 'تم حفظ الصورة داخل قاعدة البيانات (استضافتك لا تحتفظ بالملفات).'
 ], JSON_UNESCAPED_UNICODE);

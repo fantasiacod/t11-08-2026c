@@ -18,10 +18,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/storage.php';
 
 /**
- * GET: report current driver + what this host supports.
- * Safe to call without a token (no secrets returned).
+ * GET: report the current driver and what this host supports.
+ * Requires a login: the connection details below (host, database name,
+ * username) are half of what an attacker needs to reach the client's
+ * database, so they must never be readable by an anonymous visitor.
  */
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    require_once __DIR__ . '/_auth.php';
+    api_require_token();
+
     $s = storage_settings();
     echo json_encode([
         'success'   => true,
@@ -57,7 +62,7 @@ if (!is_array($input)) {
 }
 
 $driver = isset($input['driver']) ? trim((string) $input['driver']) : 'json';
-$allDrivers = ['json', 'sqlite', 'mysql', 'pgsql', 'supabase', 'firebase', 'upstash'];
+$allDrivers = ['json', 'sqlite', 'mysql', 'pgsql', 'supabase', 'firebase'];
 if (!in_array($driver, $allDrivers, true)) {
     http_response_code(400);
     echo json_encode(['success' => false, 'message' => 'نوع قاعدة بيانات غير مدعوم.'], JSON_UNESCAPED_UNICODE);

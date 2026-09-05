@@ -247,7 +247,7 @@ $__logo    = cfg('logoDataUrl', cfg('logoUrl', 'img/logo.jpg'));
         </form>
 
         <div class="back-to-site">
-            <a href="index.php"><i class="fas fa-arrow-right"></i> العودة للموقع الرئيسي</a>
+            <a href="/"><i class="fas fa-arrow-right"></i> العودة للموقع الرئيسي</a>
         </div>
     </div>
 
@@ -339,7 +339,7 @@ $__logo    = cfg('logoDataUrl', cfg('logoUrl', 'img/logo.jpg'));
             const result = await AUTH.login(u, p);
 
             if (result.success) {
-                window.location.href = 'admin.php';
+                window.location.href = '/admin';
             } else {
                 errBox.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' +
                     (result.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');

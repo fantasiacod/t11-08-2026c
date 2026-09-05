@@ -59,22 +59,54 @@ function auth_file_path()
     return __DIR__ . '/../data/admin_auth.php';
 }
 
+/**
+ * The credentials file is a .php file whose first line exits, so a direct
+ * HTTP request to it returns nothing on any server configuration. The
+ * payload after that line is plain JSON.
+ *
+ * It is read with file_get_contents rather than include() on purpose:
+ * include() goes through PHP's opcache, which kept serving the previous
+ * contents after a password change, so the new credentials silently
+ * failed while the old ones still worked.
+ */
 function auth_read_file()
 {
     $path = auth_file_path();
     if (!file_exists($path)) {
         return null;
     }
-    $data = @include $path;
+    $raw = @file_get_contents($path);
+    if ($raw === false) {
+        return null;
+    }
+    // Drop the PHP guard line, keep the JSON payload.
+    $pos = strpos($raw, "\n");
+    $json = ($pos === false) ? '' : substr($raw, $pos + 1);
+    $data = json_decode(trim($json), true);
     return is_array($data) ? $data : null;
 }
 
 function auth_write_file(array $auth)
 {
     storage_ensure_data_dir();
-    $export = var_export($auth, true);
-    $php = "<?php\n// Auto-generated. Do not edit by hand.\nreturn {$export};\n";
-    return @file_put_contents(auth_file_path(), $php, LOCK_EX) !== false;
+    $path = auth_file_path();
+    $payload = "<?php exit; ?>\n" . json_encode($auth, JSON_UNESCAPED_SLASHES);
+
+    // Write to a temp file then rename, so a reader can never observe a
+    // half-written credentials file.
+    $tmp = $path . '.tmp';
+    if (@file_put_contents($tmp, $payload, LOCK_EX) === false) {
+        return false;
+    }
+    if (!@rename($tmp, $path)) {
+        @unlink($tmp);
+        return false;
+    }
+    // Belt and braces in case anything else ever includes this path.
+    if (function_exists('opcache_invalidate')) {
+        @opcache_invalidate($path, true);
+    }
+    return true;
 }
 
 function auth_load()

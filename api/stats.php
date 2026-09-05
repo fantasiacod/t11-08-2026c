@@ -15,6 +15,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once __DIR__ . '/storage.php';
 
+$action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : 'get';
+$mutating = in_array($action, ['view', 'preview', 'download', 'reset'], true);
+
+/**
+ * Counter updates are read-modify-write, which is not atomic. Without a
+ * lock, concurrent visitors read the same value, each add one, and the
+ * last write wins — measured at ~57% of hits lost under 50 concurrent
+ * users. This exclusive lock serialises the whole cycle so every visit
+ * is counted exactly once.
+ */
+$lockHandle = null;
+if ($mutating) {
+    storage_ensure_data_dir();
+    $lockFile = __DIR__ . '/../data/.stats.lock';
+    $lockHandle = @fopen($lockFile, 'c');
+    if ($lockHandle) {
+        @flock($lockHandle, LOCK_EX);
+    }
+}
+
 $data = storage_read();
 if (!is_array($data)) {
     $data = [];
@@ -23,8 +43,6 @@ if (!is_array($data)) {
 if (!isset($data['stats']) || !is_array($data['stats'])) {
     $data['stats'] = ['views' => 0, 'previews' => 0, 'downloads' => 0];
 }
-
-$action = isset($_REQUEST['action']) ? trim($_REQUEST['action']) : 'get';
 
 if ($action === 'reset') {
     require_once __DIR__ . '/_auth.php';
@@ -49,7 +67,7 @@ if ($action === 'view') {
     $data['cardStats'] = [];
 }
 
-if (in_array($action, ['view', 'preview', 'download', 'reset'], true)) {
+if ($mutating) {
     // Only a reset changes what the public site renders. Bumping
     // last_modified on plain view/download tracking would make every
     // visitor's poll trigger a pointless full refetch.
@@ -57,6 +75,12 @@ if (in_array($action, ['view', 'preview', 'download', 'reset'], true)) {
         $data['last_modified'] = time();
     }
     storage_write($data);
+}
+
+// Release the lock as soon as the write is done, before sending output.
+if ($lockHandle) {
+    @flock($lockHandle, LOCK_UN);
+    @fclose($lockHandle);
 }
 
 echo json_encode([

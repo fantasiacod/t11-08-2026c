@@ -84,7 +84,7 @@ header('Content-Type: text/html; charset=UTF-8');
                     <div id="auto-save-indicator" style="display: none; align-items: center; gap: 6px; font-size: 0.85rem; color: #10b981; padding: 6px 14px; border-radius: 20px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; transition: opacity 0.3s ease; opacity: 0;">
                         <i class="fas fa-check-circle"></i> تم الحفظ بنجاح
                     </div>
-                    <a href="index.php" class="topbar-btn" style="margin-left: 10px;"><i class="fas fa-external-link-alt"></i> الموقع الرئيسي</a>
+                    <a href="/" class="topbar-btn" style="margin-left: 10px;"><i class="fas fa-external-link-alt"></i> الموقع الرئيسي</a>
 
                     <button class="icon-btn" id="toggle-sidebar"><i class="fas fa-bars"></i></button>
                     <button class="icon-btn" title="ملء الشاشة" id="fullscreen-btn"><i class="fas fa-expand"></i></button>
@@ -94,7 +94,7 @@ header('Content-Type: text/html; charset=UTF-8');
                         </button>
 
                         <div class="user-dropdown-menu" id="user-dropdown-menu">
-                            <a href="#" class="dropdown-item" id="change-password-btn"><i class="fas fa-key"></i> تغيير كلمة المرور</a>
+                            <a href="#" class="dropdown-item" id="change-password-btn"><i class="fas fa-key"></i> تغيير اسم المستخدم وكلمة المرور</a>
                             <a href="#" class="dropdown-item text-danger" id="logout-btn"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</a>
                         </div>
                     </div>
@@ -580,17 +580,9 @@ header('Content-Type: text/html; charset=UTF-8');
                         </div>
                         <div class="card-body">
                             <h4 style="margin:0 0 12px; color: var(--text-muted); font-size:.9rem;">
-                                <i class="fas fa-server"></i> على الخادم (تقليدية)
+                                <i class="fas fa-server"></i> على الخادم
                             </h4>
                             <div id="db-driver-options" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;">
-                                <label class="db-driver-card" data-driver="json" style="cursor: pointer; border: 2px solid var(--border); border-radius: 10px; padding: 16px; display: block;">
-                                    <input type="radio" name="db-driver" value="json" checked style="margin-left: 8px;">
-                                    <b><i class="fas fa-file-code"></i> ملف JSON</b>
-                                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; line-height: 1.6;">
-                                        الأسرع والأبسط. يعمل على أي استضافة PHP بدون أي إعداد.
-                                    </div>
-                                    <div class="db-unsupported" style="display:none;color:#f59e0b;font-size:.78rem;margin-top:8px;"><i class="fas fa-exclamation-triangle"></i> غير مدعوم على استضافتك</div>
-                                </label>
                                 <label class="db-driver-card" data-driver="sqlite" style="cursor: pointer; border: 2px solid var(--border); border-radius: 10px; padding: 16px; display: block;">
                                     <input type="radio" name="db-driver" value="sqlite" style="margin-left: 8px;">
                                     <b><i class="fas fa-hdd"></i> SQLite</b>
@@ -600,25 +592,17 @@ header('Content-Type: text/html; charset=UTF-8');
                                     <div class="db-unsupported" style="display:none;color:#f59e0b;font-size:.78rem;margin-top:8px;"><i class="fas fa-exclamation-triangle"></i> غير مدعوم على استضافتك</div>
                                 </label>
                                 <label class="db-driver-card" data-driver="mysql" style="cursor: pointer; border: 2px solid var(--border); border-radius: 10px; padding: 16px; display: block;">
-                                    <input type="radio" name="db-driver" value="mysql" style="margin-left: 8px;">
+                                    <input type="radio" name="db-driver" value="mysql" checked style="margin-left: 8px;">
                                     <b><i class="fas fa-database"></i> MySQL / MariaDB</b>
                                     <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; line-height: 1.6;">
                                         الأشهر في استضافات cPanel. مناسب للمواقع الكبيرة.
                                     </div>
                                     <div class="db-unsupported" style="display:none;color:#f59e0b;font-size:.78rem;margin-top:8px;"><i class="fas fa-exclamation-triangle"></i> غير مدعوم على استضافتك</div>
                                 </label>
-                                <label class="db-driver-card" data-driver="pgsql" style="cursor: pointer; border: 2px solid var(--border); border-radius: 10px; padding: 16px; display: block;">
-                                    <input type="radio" name="db-driver" value="pgsql" style="margin-left: 8px;">
-                                    <b><i class="fas fa-elephant"></i> PostgreSQL</b>
-                                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; line-height: 1.6;">
-                                        يدعم أيضاً Neon و Railway و Supabase بالاتصال المباشر.
-                                    </div>
-                                    <div class="db-unsupported" style="display:none;color:#f59e0b;font-size:.78rem;margin-top:8px;"><i class="fas fa-exclamation-triangle"></i> غير مدعوم على استضافتك</div>
-                                </label>
                             </div>
 
                             <h4 style="margin:24px 0 12px; color: var(--text-muted); font-size:.9rem;">
-                                <i class="fas fa-cloud"></i> سحابية (تعمل حتى لو استضافتك بلا قواعد بيانات)
+                                <i class="fas fa-cloud"></i> سحابية
                             </h4>
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;">
                                 <label class="db-driver-card" data-driver="supabase" style="cursor: pointer; border: 2px solid var(--border); border-radius: 10px; padding: 16px; display: block;">
@@ -634,14 +618,6 @@ header('Content-Type: text/html; charset=UTF-8');
                                     <b><i class="fas fa-fire"></i> Firebase</b>
                                     <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; line-height: 1.6;">
                                         Realtime Database من Google. إعداد سريع جداً.
-                                    </div>
-                                    <div class="db-unsupported" style="display:none;color:#f59e0b;font-size:.78rem;margin-top:8px;"><i class="fas fa-exclamation-triangle"></i> غير مدعوم على استضافتك</div>
-                                </label>
-                                <label class="db-driver-card" data-driver="upstash" style="cursor: pointer; border: 2px solid var(--border); border-radius: 10px; padding: 16px; display: block;">
-                                    <input type="radio" name="db-driver" value="upstash" style="margin-left: 8px;">
-                                    <b><i class="fas fa-rocket"></i> Upstash Redis</b>
-                                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; line-height: 1.6;">
-                                        الأسرع في القراءة. خطة مجانية ولا يحتاج أي إعداد جداول.
                                     </div>
                                     <div class="db-unsupported" style="display:none;color:#f59e0b;font-size:.78rem;margin-top:8px;"><i class="fas fa-exclamation-triangle"></i> غير مدعوم على استضافتك</div>
                                 </label>
@@ -705,8 +681,8 @@ header('Content-Type: text/html; charset=UTF-8');
                                     <small style="color: var(--text-muted); display: block; margin-top: 6px;">اتركه فارغاً للإبقاء على المحفوظ</small>
                                 </div>
                                 <div id="supabase-sql" style="display:none;margin-bottom:16px;">
-                                    <label class="form-label" style="font-weight:bold;">كود SQL (شغّله مرة واحدة في Supabase &gt; SQL Editor)</label>
-                                    <textarea readonly class="form-control" style="direction:ltr;text-align:left;font-family:monospace;font-size:.8rem;height:120px;">create table if not exists site_configs (
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;"><label class="form-label" style="font-weight:bold;margin:0;">كود SQL (شغّله مرة واحدة في Supabase &gt; SQL Editor)</label><button type="button" class="btn btn-secondary" id="btn-copy-sql" style="padding:7px 16px;white-space:nowrap;"><i class="fas fa-copy"></i> نسخ الكود</button></div>
+                                    <textarea readonly id="supabase-sql-text" class="form-control" style="direction:ltr;text-align:left;font-family:monospace;font-size:.8rem;height:150px;">create table if not exists site_configs (
   key text primary key,
   data jsonb,
   updated_at timestamptz default now()

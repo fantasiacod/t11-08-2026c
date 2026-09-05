@@ -1,81 +1,21 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <title>منصة بطاقات التهنئة - جمعية البر</title>
-    <!-- Prevent FOUC -->
-    <script src="js/theme.js?v=48"></script>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800&family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Readex+Pro:wght@400;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-
-    <!-- FontAwesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-    <link rel="stylesheet" href="css/style.css?v=48">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- This page moved to /. The old static file is kept only as a
+     redirect so existing bookmarks and cached copies still reach the
+     live, server-rendered page. It deliberately contains no content:
+     a stale cached copy of this file can only ever redirect. -->
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta http-equiv="refresh" content="0; url=/">
+<title>بطاقات التهنئة</title>
+<script>location.replace('/?r=' + Date.now());</script>
 </head>
-<body>
-    <div class="decoration-overlay" id="site-decoration"></div>
-
-    <header class="header">
-        <div class="hf-decoration-overlay" id="header-decoration"></div>
-        <div class="header-right">
-            <div id="header-logo-container">
-                <img src="img/logo.jpg" alt="شعار الموقع" class="logo" id="site-logo">
-            </div>
-            
-            <div class="header-info"><h1 class="company-header-name">بطاقات التهنئة</h1></div>
-        </div>
-        <div id="header-buttons" style="display: flex; gap: 10px; align-items: center; z-index: 10; position: absolute; top: 50%; transform: translateY(-50%); left: 5%;">
-            <a href="login.html" id="admin-panel-link" class="btn-site-link" style="background: var(--hf-bg-color1, #202940); border: 1px solid rgba(255,255,255,0.2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;"><i class="fas fa-cog"></i></a>
-            <a href="#" id="main-site-link" class="btn-site-link" style="display: none;">زيارة الموقع</a>
-        </div>
-    </header>
-
-    <div class="main-container">
-        <div class="preview-box">
-            <div id="capture-area">
-                <img id="active-card" src="https://i.postimg.cc/Y92P6tjw/image.png" class="main-img" alt="بطاقة التهنئة">
-                <div id="overlay-wrap" class="name-overlay">
-                    <div id="target-name" class="name-tag">اكتب اسمك هنا</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="carousel-container">
-            <div class="carousel-track">
-                <img src="https://i.postimg.cc/Y92P6tjw/image.png" class="thumb active" onclick="manualSelect(0)">
-                <img src="https://i.postimg.cc/D0hPcv4D/image.png" class="thumb" onclick="manualSelect(1)">
-                <img src="https://i.postimg.cc/SNPRCZ9K/image.png" class="thumb" onclick="manualSelect(2)">
-            </div>
-        </div>
-
-        <div class="input-group">
-            <input type="text" id="nameInput" placeholder="أدخل الاسم المراد كتابته..." oninput="sync()" autocomplete="off">
-            <button class="dl-button" id="download-btn" onclick="save()"><i class="fas fa-download"></i> تحميل البطاقة الآن</button>
-        </div>
-    </div>
-
-    <footer class="footer" id="site-footer">
-        <div class="hf-decoration-overlay" id="footer-decoration"></div>
-        <div class="footer-content">
-            <div class="footer-company" id="footer-company-name">جميع الحقوق محفوظة © 2026</div>
-            <div style="margin-top: 10px; font-weight: bold;">تواصل معنا</div>
-            <div class="contact-us" id="footer-social-links">
-                <a href="https://wa.me/966500000000" class="contact-link" target="_blank">واتساب</a>
-                <a href="https://twitter.com" class="contact-link" target="_blank">تويتر (X)</a>
-                <a href="mailto:info@albir.org" class="contact-link">البريد الإلكتروني</a>
-            </div>
-        </div>
-    </footer>
-
-    <script src="js/backend-sync.js?v=48"></script>
-    <script src="js/cloud-sync.js?v=48"></script>
-    <script src="js/app.js?v=48"></script>
+<body style="font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;text-align:center;padding:40px;">
+  <p>جاري التحويل...</p>
+  <p><a href="/" style="color:#38bdf8;">اضغط هنا إن لم يتم التحويل تلقائياً</a></p>
 </body>
 </html>

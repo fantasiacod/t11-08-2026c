@@ -97,15 +97,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const userDropdownMenu = document.getElementById('user-dropdown-menu');
     if (userDropdownBtn && userDropdownMenu) {
         userDropdownBtn.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
             userDropdownMenu.classList.toggle('show');
         });
 
-        // Close dropdown when clicking outside
-        window.addEventListener('click', () => {
-            if (userDropdownMenu.classList.contains('show')) {
-                userDropdownMenu.classList.remove('show');
-            }
+        // Close only when the click really landed outside the menu.
+        // Relying on stopPropagation alone was fragile: any other handler
+        // re-dispatching or a stray listener could close the menu in the
+        // same tick it opened, making the button look completely dead.
+        document.addEventListener('click', (e) => {
+            if (!userDropdownMenu.classList.contains('show')) return;
+            if (userDropdownBtn.contains(e.target) || userDropdownMenu.contains(e.target)) return;
+            userDropdownMenu.classList.remove('show');
+        });
+
+        // Escape closes it too.
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') userDropdownMenu.classList.remove('show');
         });
     }
 
@@ -199,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 okEl.style.display = 'block';
                 // The server ends the session on change, so send them
                 // back to log in with the new credentials.
-                setTimeout(() => { window.location.href = 'login.php'; }, 1800);
+                setTimeout(() => { window.location.href = '/login'; }, 1800);
             } else {
                 errEl.innerText = result.message || 'تعذر تغيير البيانات.';
                 errEl.style.display = 'block';
@@ -737,7 +746,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnSaveCloud = document.getElementById('btn-save-cloud-creds');
     const btnForceSync = document.getElementById('btn-force-cloud-sync');
     const btnTestConn = document.getElementById('btn-test-cloud-connection');
-    const btnCopySql = document.getElementById('btn-copy-sql');
     const btnDownloadConfigJson = document.getElementById('btn-download-config-json');
     const btnDownloadCloud = document.getElementById('btn-download-cloud-file');
     const syncResult = document.getElementById('cloud-sync-result');
@@ -852,7 +860,9 @@ document.addEventListener('DOMContentLoaded', () => {
         dbResult.innerHTML = msg;
     }
 
-    const CLOUD_DRIVERS = ['supabase', 'firebase', 'upstash'];
+    const CLOUD_DRIVERS = ['supabase', 'firebase'];
+    // pgsql isn't offered as a card, but a pasted connection string can
+    // still resolve to it — that's how Supabase direct-connect works.
     const SERVER_DB_DRIVERS = ['mysql', 'pgsql'];
 
     // Per-provider labels, placeholders and setup hints.
@@ -872,13 +882,6 @@ document.addEventListener('DOMContentLoaded', () => {
             help: 'من Firebase Console: Realtime Database ← انسخ رابط القاعدة. ' +
                   'السر من Project Settings ← Service accounts ← Database secrets. ' +
                   'إن تركت قواعد الأمان مفتوحة يمكن ترك السر فارغاً (غير آمن للإنتاج).'
-        },
-        upstash: {
-            urlLabel: 'رابط REST',
-            urlPlaceholder: 'https://xxxx.upstash.io',
-            keyLabel: 'REST Token',
-            help: 'من لوحة Upstash: افتح قاعدة Redis ← قسم REST API ← انسخ UPSTASH_REDIS_REST_URL ' +
-                  'و UPSTASH_REDIS_REST_TOKEN. لا يحتاج إنشاء جداول.'
         }
     };
 
@@ -1013,6 +1016,35 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!needsCreds) saveDbConfig(driver);
         });
     });
+
+    // Copy the Supabase setup SQL. execCommand is kept as a fallback because
+    // the async clipboard API is unavailable on plain-http pages.
+    const btnCopySql = document.getElementById('btn-copy-sql');
+    if (btnCopySql) {
+        btnCopySql.addEventListener('click', async () => {
+            const ta = document.getElementById('supabase-sql-text');
+            if (!ta) return;
+            const done = () => {
+                btnCopySql.innerHTML = '<i class="fas fa-check"></i> تم النسخ';
+                setTimeout(() => { btnCopySql.innerHTML = '<i class="fas fa-copy"></i> نسخ الكود'; }, 1800);
+            };
+            try {
+                await navigator.clipboard.writeText(ta.value);
+                done();
+            } catch (e) {
+                ta.removeAttribute('readonly');
+                ta.select();
+                ta.setSelectionRange(0, 99999);
+                const ok = document.execCommand('copy');
+                ta.setAttribute('readonly', 'readonly');
+                if (ok) { done(); }
+                else {
+                    btnCopySql.innerHTML = '<i class="fas fa-exclamation-triangle"></i> انسخه يدوياً';
+                    setTimeout(() => { btnCopySql.innerHTML = '<i class="fas fa-copy"></i> نسخ الكود'; }, 2500);
+                }
+            }
+        });
+    }
 
     const btnSaveConnStr = document.getElementById('btn-save-connstr');
     if (btnSaveConnStr) {
@@ -1171,20 +1203,6 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 btnSaveCloud.innerHTML = '<i class="fas fa-save"></i> حفظ والربط بسحابتي الخاصة';
             }, 2000);
-        });
-    }
-
-    if (btnCopySql) {
-        btnCopySql.addEventListener('click', () => {
-            const sqlText = document.getElementById('sql-code-block').innerText;
-            navigator.clipboard.writeText(sqlText).then(() => {
-                btnCopySql.innerHTML = '<i class="fas fa-check"></i> تم النسخ بنجاح!';
-                setTimeout(() => {
-                    btnCopySql.innerHTML = '<i class="fas fa-copy"></i> نسخ كود SQL';
-                }, 2500);
-            }).catch(() => {
-                alert('انسخ الكود من المربع يدوياً');
-            });
         });
     }
 

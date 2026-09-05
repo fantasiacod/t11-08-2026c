@@ -225,6 +225,12 @@ function incrementStat(type) {
 // -----------------------------------------------------
 function applysiteConfig_v2(overrideConfig) {
     let config = overrideConfig;
+    // Server-rendered data wins over localStorage: it is regenerated on
+    // every request, so it can never be a stale copy left on the device.
+    if (!config && window.__SITE_DATA__ && window.__SITE_DATA__.config
+        && Object.keys(window.__SITE_DATA__.config).length > 0) {
+        config = window.__SITE_DATA__.config;
+    }
     if (!config) {
         const configStr = localStorage.getItem('siteConfig_v2');
         if (configStr) {
@@ -433,10 +439,19 @@ window.addEventListener('DOMContentLoaded', async () => {
     document.body.classList.add('ready');
     incrementStat('views');
 
+    // Tracks whether the PHP backend answered. If it did, it is the single
+    // source of truth and the legacy Supabase mirror must NOT run: that
+    // mirror still holds rows from the old system and would overwrite the
+    // correct data a moment after the page renders.
+    let backendAuthoritative = false;
+
     // 1. Fetch from PHP Backend first if available
     if (typeof BACKEND_SYNC !== 'undefined') {
         try {
             const serverData = await BACKEND_SYNC.getData();
+            if (serverData && await BACKEND_SYNC.detectPhp()) {
+                backendAuthoritative = true;
+            }
             if (serverData) {
                 if (serverData.config && Object.keys(serverData.config).length > 0) {
                     localStorage.setItem('siteConfig_v2', JSON.stringify(serverData.config));
@@ -464,29 +479,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // 2. Cloud sync fallback (Supabase)
-    if (typeof CLOUD_SYNC !== 'undefined') {
-        CLOUD_SYNC.fetchAll().then(cloudData => {
-            if (cloudData) {
-                if (cloudData.main_config) {
-                    const localConfigStr = localStorage.getItem('siteConfig_v2');
-                    const cloudConfigStr = JSON.stringify(cloudData.main_config);
-                    if (localConfigStr !== cloudConfigStr) {
-                        localStorage.setItem('siteConfig_v2', cloudConfigStr);
-                        applysiteConfig_v2(cloudData.main_config);
-                    }
-                }
-                if (cloudData.site_cards && cloudData.site_cards.length > 0) {
-                    const localCardsStr = localStorage.getItem('siteCards');
-                    const cloudCardsStr = JSON.stringify(cloudData.site_cards);
-                    if (localCardsStr !== cloudCardsStr) {
-                        localStorage.setItem('siteCards', cloudCardsStr);
-                        renderCardsUI(cloudData.site_cards);
-                    }
-                }
-            }
-        }).catch(err => {
-            console.warn('Cloud sync background error:', err);
-        });
-    }
+    // The legacy Supabase mirror (the old `main_config` row) is deliberately
+    // NOT read here any more. When the site is backed by Supabase, that old
+    // row lives in the same table and was overwriting the correct data a
+    // moment after the page rendered — which is why the page appeared to
+    // load correctly and then revert to an older version.
+    // api/get_data.php is now the single source of truth.
 });

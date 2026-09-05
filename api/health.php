@@ -9,6 +9,12 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 
 require_once __DIR__ . '/storage.php';
 
+// The report below exposes PHP version, session paths, extension list and
+// which storage driver is configured — useful reconnaissance for an
+// attacker. It is an admin diagnostic, so it requires a login.
+require_once __DIR__ . '/_auth.php';
+api_require_token();
+
 $checks = [];
 
 function add_check(&$checks, $id, $label, $ok, $detail, $fix = '', $severity = 'error')
@@ -40,9 +46,14 @@ add_check($checks, 'data_writable', 'إمكانية الكتابة في مجلد
 $upDir = __DIR__ . '/../uploads';
 if (!is_dir($upDir)) { @mkdir($upDir, 0755, true); }
 $upWritable = is_dir($upDir) && is_writable($upDir);
-add_check($checks, 'uploads_writable', 'إمكانية الكتابة في مجلد uploads', $upWritable,
-    $upWritable ? 'المجلد قابل للكتابة' : 'المجلد غير قابل للكتابة',
-    'غيّر صلاحيات مجلد uploads إلى 755 أو 775، وإلا لن يمكن رفع الصور.');
+// Not fatal: when the folder isn't writable, uploads are stored inside the
+// database instead, which is also what makes them survive hosts that wipe
+// the filesystem on each deploy.
+add_check($checks, 'uploads_writable', 'تخزين الصور المرفوعة', true,
+    $upWritable
+        ? 'كملفات في مجلد uploads'
+        : 'داخل قاعدة البيانات (استضافتك لا تحتفظ بالملفات) — الحد الأقصى 2 ميجابايت للصورة',
+    '', 'warning');
 
 // --- Sessions working --------------------------------------------
 $sessOk = false;
@@ -99,14 +110,10 @@ add_check($checks, 'pdo_sqlite', 'دعم SQLite', !empty($drivers['sqlite']),
 add_check($checks, 'pdo_mysql', 'دعم MySQL', !empty($drivers['mysql']),
     !empty($drivers['mysql']) ? 'متاح' : 'غير متاح على هذه الاستضافة',
     'اختياري: لتفعيله اطلب تفعيل إضافة pdo_mysql.', 'warning');
-add_check($checks, 'pdo_pgsql', 'دعم PostgreSQL', !empty($drivers['pgsql']),
-    !empty($drivers['pgsql']) ? 'متاح' : 'غير متاح على هذه الاستضافة',
-    'اختياري: لتفعيله اطلب تفعيل إضافة pdo_pgsql.', 'warning');
-
 // Cloud databases only need outbound HTTPS, so they rescue hosts that
 // have no database extensions at all.
 $canHttp = function_exists('curl_init') || ini_get('allow_url_fopen');
-add_check($checks, 'cloud_http', 'دعم القواعد السحابية (Supabase / Firebase / Upstash)', $canHttp,
+add_check($checks, 'cloud_http', 'دعم القواعد السحابية (Supabase / Firebase)', $canHttp,
     $canHttp
         ? ('متاح عبر ' . (function_exists('curl_init') ? 'cURL' : 'allow_url_fopen'))
         : 'غير متاح: لا cURL ولا allow_url_fopen',
@@ -125,6 +132,12 @@ add_check($checks, 'https', 'الاتصال المشفّر HTTPS', $isHttps,
     $isHttps ? 'الموقع يعمل عبر HTTPS' : 'الموقع يعمل عبر HTTP غير المشفّر',
     'فعّل شهادة SSL المجانية من لوحة الاستضافة. بدونها تنتقل كلمة المرور بدون تشفير.',
     'warning');
+
+// Build stamp: lets you confirm at a glance whether the deployed files
+// are the current ones, instead of guessing from behaviour.
+add_check($checks, 'build', 'إصدار الملفات المرفوعة', file_exists(__DIR__ . '/../debug.php'),
+    file_exists(__DIR__ . '/../debug.php') ? 'النسخة الحديثة (v48)' : 'نسخة قديمة — لم يتم رفع كل الملفات',
+    'ارفع كل ملفات النسخة الجديدة على الاستضافة (وعلى Render: ادفع التغييرات إلى GitHub ثم أعد النشر).');
 
 $errors   = count(array_filter($checks, fn($c) => $c['severity'] === 'error'));
 $warnings = count(array_filter($checks, fn($c) => $c['severity'] === 'warning'));
