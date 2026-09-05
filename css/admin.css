@@ -968,10 +968,14 @@ select option, .form-control option {
 
 .user-dropdown-menu {
     display: none;
-    position: absolute;
-    top: 100%;
+    /* Fixed, not absolute: several ancestors (.admin-main, .admin-layout,
+       body) set overflow:hidden, and any one of them could clip or hide
+       this menu. Fixed positioning takes it out of that chain entirely.
+       Its coordinates are set from JS against the button's position. */
+    position: fixed;
+    top: 0;
     left: 0;
-    margin-top: 10px;
+    margin-top: 0;
     background-color: var(--card-bg);
     min-width: 200px;
     border-radius: 8px;
@@ -985,12 +989,9 @@ select option, .form-control option {
     display: block;
 }
 
-/* The dropdown must escape the topbar's stacking context. */
-.user-dropdown {
-    z-index: 1200;
-}
+/* Above every panel and overlay in the admin layout. */
 .user-dropdown-menu {
-    z-index: 1200;
+    z-index: 5000;
 }
 
 .dropdown-item {

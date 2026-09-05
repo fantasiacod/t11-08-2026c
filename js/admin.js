@@ -1,3 +1,10 @@
+// Shared between the settings auto-save (inside DOMContentLoaded) and
+// saveCards() (defined at top level). It used to be declared only inside
+// the DOMContentLoaded block, so saveCards() threw a ReferenceError on
+// clearTimeout — which aborted the function before it could close the
+// card dialog, leaving the dialog stuck open after every save.
+var autoSaveHideTimer = null;
+
 document.addEventListener('DOMContentLoaded', () => {
     // Writes are authorised by the server-side session cookie set at
     // login (see api/auth.php); nothing secret is kept in the browser.
@@ -96,11 +103,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const userDropdownBtn = document.getElementById('user-dropdown-btn');
     const userDropdownMenu = document.getElementById('user-dropdown-menu');
     if (userDropdownBtn && userDropdownMenu) {
+        // The menu is position:fixed, so place it under the button using
+        // the button's real on-screen coordinates. This keeps it visible
+        // no matter what any ancestor does with overflow or stacking.
+        function positionUserMenu() {
+            const r = userDropdownBtn.getBoundingClientRect();
+            userDropdownMenu.style.top = (r.bottom + 8) + 'px';
+            // Align the menu's right edge with the button's (RTL layout),
+            // and keep it inside the viewport on small screens.
+            const width = userDropdownMenu.offsetWidth || 200;
+            let left = r.right - width;
+            if (left < 8) left = 8;
+            if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+            userDropdownMenu.style.left = left + 'px';
+        }
+
         userDropdownBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
+            const opening = !userDropdownMenu.classList.contains('show');
             userDropdownMenu.classList.toggle('show');
+            if (opening) positionUserMenu();
         });
+
+        window.addEventListener('resize', () => {
+            if (userDropdownMenu.classList.contains('show')) positionUserMenu();
+        });
+        window.addEventListener('scroll', () => {
+            if (userDropdownMenu.classList.contains('show')) positionUserMenu();
+        }, true);
 
         // Close only when the click really landed outside the menu.
         // Relying on stopPropagation alone was fragile: any other handler
@@ -415,7 +446,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Auto-Save Engine (Instant & Non-Blocking)
     let autoSaveTimer = null;
-    let autoSaveHideTimer = null;
 
     function saveSettingsNow() {
         try {
@@ -1935,8 +1965,16 @@ if (saveCardBtn) {
             adminCardsData.push(newCard);
         }
         
-        saveCards();
-        closeCardModal();
+        try {
+            saveCards();
+        } catch (err) {
+            console.error('[cards] save error:', err);
+            alert('تعذر حفظ البطاقة: ' + err.message);
+        } finally {
+            // Always close, so a failure in saving can never leave the
+            // dialog stuck open with no way to tell what happened.
+            closeCardModal();
+        }
     });
 }
 
