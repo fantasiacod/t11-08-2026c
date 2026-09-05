@@ -56,7 +56,7 @@ function h($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }
   <b>القسم الأول (بيانات الخادم) يظهر بعد تسجيل الدخول فقط.</b><br>
   <span style="font-size:.9rem;opacity:.9;">
     فحوصات هذا الجهاز بالأسفل تعمل للجميع. لعرض بيانات الخادم،
-    <a href="/login" style="color:#fecaca;">سجّل الدخول</a> ثم أعد فتح هذه الصفحة.
+    <a href="/login/" style="color:#fecaca;">سجّل الدخول</a> ثم أعد فتح هذه الصفحة.
   </span>
 </div>
 <?php else: ?>

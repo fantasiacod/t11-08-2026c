@@ -339,7 +339,7 @@ $__logo    = cfg('logoDataUrl', cfg('logoUrl', 'img/logo.jpg'));
             const result = await AUTH.login(u, p);
 
             if (result.success) {
-                window.location.href = '/admin';
+                window.location.href = '/admin/';
             } else {
                 errBox.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' +
                     (result.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');

@@ -208,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 okEl.style.display = 'block';
                 // The server ends the session on change, so send them
                 // back to log in with the new credentials.
-                setTimeout(() => { window.location.href = '/login'; }, 1800);
+                setTimeout(() => { window.location.href = '/login/'; }, 1800);
             } else {
                 errEl.innerText = result.message || 'تعذر تغيير البيانات.';
                 errEl.style.display = 'block';

@@ -13,7 +13,20 @@ RUN apt-get update \
 # mod_headers and mod_expires drive the cache rules in the root
 # .htaccess, which is what stops phones serving a stale index.html.
 RUN a2enmod rewrite headers expires \
-    && printf '<Directory /var/www/html>\n    AllowOverride All\n    Require all granted\n</Directory>\n' \
+    && printf '<Directory /var/www/html>\n\
+    AllowOverride All\n\
+    Require all granted\n\
+</Directory>\n\
+# Render terminates TLS and forwards to an internal port. Without these,\n\
+# Apache builds redirects containing that internal port (:10000), which\n\
+# the visitor cannot reach. Use the original request Host instead.\n\
+ServerName localhost\n\
+UseCanonicalName Off\n\
+UseCanonicalPhysicalPort Off\n\
+# The proxy terminated TLS, so mark the request as HTTPS. Without this\n\
+# Apache emits http:// redirect targets and the browser makes an extra\n\
+# insecure hop before Render bounces it back to https.\n\
+SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on\n' \
        > /etc/apache2/conf-available/site-override.conf \
     && a2enconf site-override
 

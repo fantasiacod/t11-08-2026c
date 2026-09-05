@@ -114,7 +114,7 @@ $__decorClass = ($__decor && $__decor !== 'none') ? ' pattern-' . preg_replace('
             <div class="header-info"><h1 class="company-header-name"><?= e($__company) ?></h1></div>
         </div>
         <div id="header-buttons" style="display: flex; gap: 10px; align-items: center; z-index: 10; position: absolute; top: 50%; transform: translateY(-50%); left: 5%;">
-            <a href="/login" id="admin-panel-link" class="btn-site-link" style="background: var(--hf-bg-color1, #202940); border: 1px solid rgba(255,255,255,0.2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;"><i class="fas fa-cog"></i></a>
+            <a href="/login/" id="admin-panel-link" class="btn-site-link" style="background: var(--hf-bg-color1, #202940); border: 1px solid rgba(255,255,255,0.2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;"><i class="fas fa-cog"></i></a>
             <a href="#" id="main-site-link" class="btn-site-link" style="display: none;">زيارة الموقع</a>
         </div>
     </header>
